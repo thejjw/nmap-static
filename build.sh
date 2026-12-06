@@ -8,14 +8,14 @@ apk add --no-cache build-base linux-headers curl openssl-dev openssl-libs-static
 test "$(apk info -v | grep -Ec '^(musl-dev-1\.2\.5-r24|openssl-libs-static-3\.5\.10-r0|zlib-static-1\.4-r0)$')" -eq 3
 work=$(mktemp -d)
 archive=nmap-$version.tar.bz2
-curl -fLsS "https://nmap.org/dist/$archive" -o "$work/$archive"
+cp "$root/sources/nmap-$version-source.tar.bz2" "$work/$archive"
 cd "$work"
 printf '%s  %s\n' 270e55f04915bfcecb5db8feb959d4c5ba86a48c094520a4f1c07571e1c79c59 "$archive" | sha256sum -c
 export GNUPGHOME="$work/gnupg"
 mkdir -m 700 "$GNUPGHOME"
 curl -fLsS https://svn.nmap.org/nmap/docs/nmap_gpgkeys.txt -o nmap-keys.asc
 gpg --batch --import nmap-keys.asc
-curl -fLsS "https://nmap.org/dist/sigs/$archive.asc" -o "$archive.asc"
+cp "$root/sources/nmap-$version-source.tar.bz2.asc" "$archive.asc"
 gpg --batch --status-fd 1 --verify "$archive.asc" "$archive" > signature.txt
 grep -q '^\[GNUPG:\] VALIDSIG 436D66AB9A798425FDA0E3F801AF9F036B9355D0 ' signature.txt
 tar -xjf "$archive"
@@ -38,7 +38,7 @@ fetch_notice() {
     digest=$2
     member=$3
     output=$4
-    curl -fLsS "https://distfiles.alpinelinux.org/distfiles/v3.23/$filename" -o "$work/$filename"
+    cp "$root/sources/$filename" "$work/$filename"
     printf '%s  %s\n' "$digest" "$work/$filename" | sha256sum -c
     tar -xOzf "$work/$filename" "$member" > "$work/package/licenses/$output"
 }
