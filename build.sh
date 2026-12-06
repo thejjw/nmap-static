@@ -4,7 +4,7 @@ arch=$1
 test "$(uname -m)" = "$arch"
 root=$(pwd)
 version=7.993
-apk add --no-cache build-base linux-headers curl openssl-dev openssl-libs-static zlib-dev zlib-static binutils gnupg
+apk add --no-cache build-base linux-headers curl openssl-dev openssl-libs-static zlib-dev zlib-static binutils gnupg python3
 work=$(mktemp -d)
 archive=nmap-$version.tar.bz2
 curl -fLsS "https://nmap.org/dist/$archive" -o "$work/$archive"
@@ -54,7 +54,7 @@ chmod +x "$work/package/run-nmap"
 test -s "$work/package/usr/share/nmap/nmap-service-probes"
 mkdir "$work/www"
 echo fixture > "$work/www/index.html"
-busybox httpd -f -p 127.0.0.1:18444 -h "$work/www" &
+python3 -m http.server 18444 --bind 127.0.0.1 --directory "$work/www" &
 fixture_pid=$!
 trap 'kill "$fixture_pid" 2>/dev/null || true' EXIT
 sleep 1
