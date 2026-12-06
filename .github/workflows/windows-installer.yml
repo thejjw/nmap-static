@@ -12,12 +12,14 @@ jobs:
         shell: pwsh
         run: |
           $installer = Join-Path $env:RUNNER_TEMP 'nmap-7.993-setup.exe'
-          curl.exe -fsSL https://nmap.org/dist/nmap-7.993-setup.exe -o $installer
+          curl.exe -fsSL --connect-timeout 20 --max-time 80 --retry 1 https://nmap.org/dist/nmap-7.993-setup.exe -o $installer
           if ($LASTEXITCODE) { throw 'Nmap download failed' }
           if ((Get-FileHash -LiteralPath $installer).Hash -ne '22E5928D1738A1B94FFD3643014F52CB87D467DBEC4CFF9E5F721FE0B3782F1B') { throw 'Nmap hash mismatch' }
           $signature = Get-AuthenticodeSignature -LiteralPath $installer
           if ($signature.Status -ne 'Valid' -or $signature.SignerCertificate.Subject -notmatch '^CN=Nmap Software LLC,') { throw 'Unexpected Nmap signature' }
-          $process = Start-Process -FilePath $installer -ArgumentList '/S','/NPCAP=NO' -WindowStyle Hidden -Wait -PassThru
+          Write-Output "Verified installer hash and signature. Starting Nmap setup."
+          $process = Start-Process -FilePath $installer -ArgumentList '/S','/NPCAP=NO' -WindowStyle Hidden -PassThru
+          if (-not $process.WaitForExit(90000)) { throw 'Nmap installer did not exit within 90 seconds' }
           if ($process.ExitCode -ne 0) { throw "Nmap installer exited $($process.ExitCode)" }
           $binary = @($env:ProgramFiles, ${env:ProgramFiles(x86)}) | ForEach-Object { Join-Path $_ 'Nmap\nmap.exe' } | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
           if (-not $binary) { throw 'Nmap executable is missing' }
