@@ -15,7 +15,7 @@ cd "nmap-$version"
 ./configure --prefix=/usr --without-zenmap --without-ndiff
 make -j2 static
 make -C ncat -W ncat_main.o LDFLAGS="-static -L../libpcap" ncat
-make DESTDIR="$work/package" install
+make STATIC=-static DESTDIR="$work/package" install
 for binary in nmap ncat nping; do
     file="$work/package/usr/bin/$binary"
     readelf -h "$file" >/dev/null
