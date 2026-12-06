@@ -11,8 +11,8 @@ cd "$work"
 printf '%s  %s\n' 270e55f04915bfcecb5db8feb959d4c5ba86a48c094520a4f1c07571e1c79c59 "$archive" | sha256sum -c
 tar -xjf "$archive"
 cd "nmap-$version"
-LDFLAGS=-static ./configure --prefix=/usr --without-zenmap --without-ndiff
-make -j2
+./configure --prefix=/usr --without-zenmap --without-ndiff
+make -j2 static
 make DESTDIR="$work/package" install
 for binary in nmap ncat nping; do
     file="$work/package/usr/bin/$binary"
