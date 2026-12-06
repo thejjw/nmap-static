@@ -3,6 +3,7 @@ set -eu
 arch=$1
 test "$(uname -m)" = "$arch"
 root=$(pwd)
+(cd "$root/sources"; sha256sum -c SHA256SUMS)
 version=7.993
 apk add --no-cache build-base linux-headers curl openssl-dev openssl-libs-static zlib-dev zlib-static binutils gnupg python3
 test "$(apk info -v | grep -Ec '^(musl-dev-1\.2\.5-r24|openssl-libs-static-3\.5\.10-r0|zlib-static-1\.4-r0)$')" -eq 3
