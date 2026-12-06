@@ -31,6 +31,19 @@ for binary in nmap ncat nping; do
     "$file" --version
 done
 cp LICENSE docs/3rd-party-licenses.txt "$work/package/"
+mkdir "$work/package/licenses"
+fetch_notice() {
+    filename=$1
+    digest=$2
+    member=$3
+    output=$4
+    curl -fLsS "https://distfiles.alpinelinux.org/distfiles/v3.23/$filename" -o "$work/$filename"
+    printf '%s  %s\n' "$digest" "$work/$filename" | sha256sum -c
+    tar -xOzf "$work/$filename" "$member" > "$work/package/licenses/$output"
+}
+fetch_notice musl-1.2.5.tar.gz a9a118bbe84d8764da0ea0d28b3ab3fae8477fc7e4085d90102b8596fc7c75e4 musl-1.2.5/COPYRIGHT musl.txt
+fetch_notice openssl-3.5.10.tar.gz 809c73022dfbda5dc7c6c6908cb838d59cbbace61c02f4e6b5cbf0b3c456ca03 openssl-3.5.10/LICENSE.txt openssl.txt
+fetch_notice zlib-1.4.tar.gz 02dd159783677a749c04adbdd02b55b8a2bcc7e054f51b76b549199a916ad584 zlib-1.4/LICENSE zlib.txt
 cat >"$work/package/run-nmap" <<'EOF'
 #!/bin/sh
 set -eu
@@ -38,6 +51,20 @@ here=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 exec "$here/usr/bin/nmap" --datadir "$here/usr/share/nmap" "$@"
 EOF
 chmod +x "$work/package/run-nmap"
+test -s "$work/package/usr/share/nmap/nmap-service-probes"
+mkdir "$work/www"
+echo fixture > "$work/www/index.html"
+busybox httpd -f -p 127.0.0.1:18444 -h "$work/www" &
+fixture_pid=$!
+trap 'kill "$fixture_pid" 2>/dev/null || true' EXIT
+sleep 1
+cd "$work"
+./package/run-nmap -n -sT -p 18444 127.0.0.1 > nmap-smoke.log
+grep -Eq '18444/tcp +open' nmap-smoke.log
+printf 'GET / HTTP/1.0\r\n\r\n' | ./package/usr/bin/ncat -w 5 127.0.0.1 18444 > ncat-smoke.log
+grep -q fixture ncat-smoke.log
+./package/usr/bin/nping --tcp-connect -c 1 -p 18444 127.0.0.1 > nping-smoke.log
+grep -q 'Successful connections: 1' nping-smoke.log
 mkdir "$root/dist"
 bundle="nmap-$version-$arch-linux-musl"
 apk info -v > "$work/package/build-packages.txt"
