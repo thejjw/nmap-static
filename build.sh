@@ -1,6 +1,7 @@
 #!/bin/sh
 set -eu
 arch=$1
+test "$(uname -m)" = "$arch"
 root=$(pwd)
 version=7.993
 apk add --no-cache build-base linux-headers curl openssl-dev openssl-libs-static zlib-dev zlib-static binutils
@@ -22,7 +23,7 @@ for binary in nmap ncat nping; do
     if readelf -d "$file" | grep -q NEEDED; then echo "Unexpected dynamic linkage in $binary" >&2; exit 1; fi
     "$file" --version
 done
-cp LICENSE "$work/package/"
+cp LICENSE docs/3rd-party-licenses.txt "$work/package/"
 cat >"$work/package/run-nmap" <<'EOF'
 #!/bin/sh
 set -eu
