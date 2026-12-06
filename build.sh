@@ -12,13 +12,14 @@ printf '%s  %s\n' 270e55f04915bfcecb5db8feb959d4c5ba86a48c094520a4f1c07571e1c79c
 tar -xjf "$archive"
 cd "nmap-$version"
 ./configure --prefix=/usr --without-zenmap --without-ndiff
-make -j2 static LDFLAGS=-static
-make LDFLAGS=-static DESTDIR="$work/package" install
+make -j2 static
+make -C ncat -W ncat_main.o LDFLAGS="-static -L../libpcap" ncat
+make DESTDIR="$work/package" install
 for binary in nmap ncat nping; do
     file="$work/package/usr/bin/$binary"
     readelf -h "$file" >/dev/null
-    if readelf -l "$file" | grep -q INTERP; then exit 1; fi
-    if readelf -d "$file" | grep -q NEEDED; then exit 1; fi
+    if readelf -l "$file" | grep -q INTERP; then echo "Unexpected dynamic linkage in $binary" >&2; exit 1; fi
+    if readelf -d "$file" | grep -q NEEDED; then echo "Unexpected dynamic linkage in $binary" >&2; exit 1; fi
     "$file" --version
 done
 cp LICENSE "$work/package/"
