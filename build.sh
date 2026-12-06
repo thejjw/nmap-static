@@ -72,5 +72,7 @@ apk info -v > "$work/package/build-packages.txt"
 mv "$work/package" "$work/$bundle"
 tar -czf "$root/dist/$bundle.tar.gz" -C "$work" "$bundle"
 cp "$work/$archive" "$root/dist/nmap-$version-$arch-source.tar.bz2"
+cp "$work/$archive.asc" "$root/dist/nmap-$version-source.tar.bz2.asc"
+cp "$work/musl-1.2.5.tar.gz" "$work/openssl-3.5.10.tar.gz" "$work/zlib-1.4.tar.gz" "$root/dist/"
 cd "$root/dist"
 sha256sum ./*.tar.* > SHA256SUMS
