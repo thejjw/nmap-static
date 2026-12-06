@@ -6,6 +6,7 @@ permissions:
 jobs:
   install:
     runs-on: windows-2025
+    timeout-minutes: 6
     steps:
       - name: Verify and install upstream Nmap
         shell: pwsh
@@ -16,9 +17,10 @@ jobs:
           if ((Get-FileHash -LiteralPath $installer).Hash -ne '22E5928D1738A1B94FFD3643014F52CB87D467DBEC4CFF9E5F721FE0B3782F1B') { throw 'Nmap hash mismatch' }
           $signature = Get-AuthenticodeSignature -LiteralPath $installer
           if ($signature.Status -ne 'Valid' -or $signature.SignerCertificate.Subject -notmatch '^CN=Nmap Software LLC,') { throw 'Unexpected Nmap signature' }
-          $process = Start-Process -FilePath $installer -ArgumentList '/S' -WindowStyle Hidden -Wait -PassThru
+          $process = Start-Process -FilePath $installer -ArgumentList '/S','/NPCAP=NO' -WindowStyle Hidden -Wait -PassThru
           if ($process.ExitCode -ne 0) { throw "Nmap installer exited $($process.ExitCode)" }
-          $binary = Join-Path ${env:ProgramFiles(x86)} 'Nmap\nmap.exe'
+          $binary = @($env:ProgramFiles, ${env:ProgramFiles(x86)}) | ForEach-Object { Join-Path $_ 'Nmap\nmap.exe' } | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
+          if (-not $binary) { throw 'Nmap executable is missing' }
           $version = & $binary --version
           if ($LASTEXITCODE -ne 0 -or ($version -join "`n") -notmatch 'Nmap version 7\.993') { throw "Unexpected Nmap version: $version" }
           $version
